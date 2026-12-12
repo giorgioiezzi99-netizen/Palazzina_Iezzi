@@ -12,26 +12,34 @@ navigation.addEventListener('click', (event) => {
   menu.setAttribute('aria-expanded', 'false');
   navigation.classList.remove('is-open');
 });
-const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const heroVideo = document.querySelector('[data-hero-video]');
-const videoToggle = document.querySelector('[data-video-toggle]');
-videoToggle.hidden = false;
-function syncVideoControl() {
-  videoToggle.setAttribute('aria-label', heroVideo.paused ? 'Riproduci il video' : 'Metti in pausa il video');
-  videoToggle.innerHTML = heroVideo.paused
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12M16 6v12"/></svg>';
+
+// Keep the full video out of the loading path, even on mobile networks.
+const tourScreen = document.querySelector('[data-tour-screen]');
+const tourTemplate = document.querySelector('#tour-player');
+const tourError = document.querySelector('.tour-error');
+function playTour(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
+  event.preventDefault();
+  let player = tourScreen.querySelector('video');
+  if (!player || player.error) {
+    player = tourTemplate.content.querySelector('video').cloneNode();
+    const smallScreen = window.matchMedia('(max-width: 760px)').matches;
+    player.src = smallScreen || navigator.connection?.saveData ? player.dataset.mobile : player.dataset.hd;
+    tourError.hidden = true;
+    player.addEventListener('error', () => {
+      tourError.hidden = false;
+    });
+    tourScreen.replaceChildren(player);
+  }
+  // Start on the tap itself so iOS can play inline with audio.
+  player.play().catch(() => {
+    if (player.error) tourError.hidden = false;
+  });
+  if (event.detail === 0) player.focus({ preventScroll: true });
+  tourScreen.scrollIntoView({ block: 'center' });
 }
-heroVideo.addEventListener('play', syncVideoControl);
-heroVideo.addEventListener('pause', syncVideoControl);
-videoToggle.addEventListener('click', () => {
-  if (heroVideo.paused) heroVideo.play().catch(syncVideoControl);
-  else heroVideo.pause();
-});
-function respectMotion() { if (motion.matches) heroVideo.pause(); }
-respectMotion();
-motion.addEventListener('change', respectMotion);
-syncVideoControl();
+document.querySelectorAll('[data-play-tour]').forEach((link) => link.addEventListener('click', playTour));
+
 const tabs = Array.from(document.querySelectorAll('[data-plan]'));
 const tablist = document.querySelector('.plan-tabs');
 tablist.setAttribute('role', 'tablist');
