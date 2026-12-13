@@ -180,6 +180,15 @@ function initRooms() {
   selectRoom(Math.max(0, rooms.findIndex(room => room.href === preview.href)), false);
 
   if (typeof viewer.showModal !== 'function') return;
+  function showScene(event) {
+    const player = event.currentTarget;
+    if (player !== screen.firstElementChild) return;
+    if (player.error) failure.hidden = false;
+    if (player.error || (!player.seeking && player.readyState >= 2)) {
+      screen.removeAttribute('aria-busy');
+    }
+  }
+
   preview.setAttribute('aria-haspopup', 'dialog');
   preview.addEventListener('click', (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
@@ -189,6 +198,9 @@ function initRooms() {
     viewer.querySelector('h2').textContent = room.title;
     viewer.querySelector('a').href = room.href;
     failure.hidden = true;
+    // Keep the correct room visible while Safari decodes the first frame and seeks.
+    screen.style.setProperty('--room-still', 'url("' + photo.src + '")');
+    screen.setAttribute('aria-busy', 'true');
     viewer.showModal();
     document.body.classList.add('dialog-open');
 
@@ -196,13 +208,18 @@ function initRooms() {
     let player = screen.querySelector('video');
     if (!player || player.error || !player.readyState) {
       player = createTourPlayer(room.seconds);
-      player.addEventListener('error', () => { failure.hidden = false; });
+      player.addEventListener('loadedmetadata', () => {
+        if (!player.seeking && player.currentTime < room.seconds) player.currentTime = room.seconds;
+      }, { once: true });
+      for (const type of ['seeked', 'playing', 'error']) player.addEventListener(type, showScene);
       screen.replaceChildren(player);
     } else {
       player.currentTime = room.seconds;
     }
     player.setAttribute('aria-label', 'Tour virtuale · ' + room.title);
     player.play().catch(() => {
+      if (player !== screen.firstElementChild) return;
+      screen.removeAttribute('aria-busy');
       if (player.error) failure.hidden = false;
     });
   });
