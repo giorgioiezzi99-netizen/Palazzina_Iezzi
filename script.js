@@ -45,33 +45,58 @@ function playTour(event) {
 }
 document.querySelectorAll('[data-play-tour]').forEach((link) => link.addEventListener('click', playTour));
 
-const tabs = Array.from(document.querySelectorAll('[data-plan]'));
-const tablist = document.querySelector('.plan-tabs');
-tablist.setAttribute('role', 'tablist');
-function selectPlan(tab, focus = false) {
-  tabs.forEach((item) => {
-    const selected = item === tab;
-    item.setAttribute('role', 'tab');
-    item.setAttribute('aria-selected', String(selected));
-    item.tabIndex = selected ? 0 : -1;
-    const panel = document.getElementById(item.getAttribute('aria-controls'));
-    panel.setAttribute('role', 'tabpanel');
-    panel.hidden = !selected;
+// Floor plans and price comparisons share keyboard and focus behavior.
+function setupTabs(tablist, onSelect) {
+  const tabs = Array.from(tablist.querySelectorAll('button'));
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  tablist.setAttribute('role', 'tablist');
+  function select(index, focus = false) {
+    tabs.forEach((tab, i) => {
+      const active = index === i;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[i].hidden = !active;
+    });
+    if (onSelect) onSelect(panels[index]);
+    if (focus) tabs[index].focus();
+  }
+  tabs.forEach((tab, index) => {
+    tab.setAttribute('role', 'tab');
+    panels[index].setAttribute('role', 'tabpanel');
+    panels[index].setAttribute('aria-labelledby', tab.id);
+    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('keydown', (event) => {
+      let next;
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = tabs.length - 1;
+      if (next !== undefined) { event.preventDefault(); select(next, true); }
+    });
   });
-  if (focus) tab.focus();
+  select(0);
+  return select;
 }
-tabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => selectPlan(tab));
-  tab.addEventListener('keydown', (event) => {
-    let next;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-    if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-    if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = tabs.length - 1;
-    if (next !== undefined) { event.preventDefault(); selectPlan(tabs[next], true); }
-  });
+setupTabs(document.querySelector('.plan-tabs'));
+
+const floorPhoto = document.querySelector('.floor-photo img');
+const floorCaption = document.querySelector('.floor-photo figcaption');
+const selectFloor = setupTabs(document.querySelector('.price-tabs'), (panel) => {
+  if (floorPhoto.getAttribute('src') !== panel.dataset.photo) floorPhoto.src = panel.dataset.photo;
+  floorCaption.textContent = panel.dataset.caption + ' · Immagine illustrativa';
 });
-selectPlan(tabs[0]);
+
+// Keep existing links to individual apartments and floors working.
+function openPriceLink() {
+  const target = document.getElementById(location.hash.slice(1));
+  const panel = target?.closest('.floor-comparison');
+  if (!panel) return;
+  selectFloor(Number(panel.id.replace('floor-', '')));
+  document.querySelector('#prezzi').scrollIntoView({ block: 'start' });
+}
+window.addEventListener('hashchange', openPriceLink);
+openPriceLink();
+
 const dialog = document.querySelector('.image-dialog');
 const dialogImage = dialog.querySelector('.dialog-image');
 const zoomButton = dialog.querySelector('[data-zoom]');
