@@ -123,8 +123,13 @@ h2 { font-size: clamp(38px, 4vw, 58px); }
   transition: background .2s, transform .2s;
 }
 .tour-play svg { width: 40%; height: 40%; fill: currentColor; stroke: currentColor; }
-@media (hover: hover) {
-  .tour-poster:hover .tour-play { background: white; transform: scale(1.06); }
+.tour-caption-play { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; white-space: nowrap; }
+.tour-caption-play svg { width: 21px; height: 21px; fill: currentColor; stroke: none; }
+.tour-caption-play path { fill: var(--paper); }
+.tour-caption-play:hover, .tour-screen:has(.tour-poster:hover) ~ figcaption .tour-caption-play { color: var(--night); }
+@media (max-width: 374px) {
+  .tour-caption-play { gap: 4px; }
+  .tour-caption-play svg { width: 17px; height: 17px; }
 }
 .tour-error { margin-top: 12px; font-size: 14px; }
 .tour figcaption { margin-top: 5px; font-size: 14px; }

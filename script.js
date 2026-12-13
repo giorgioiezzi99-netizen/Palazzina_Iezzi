@@ -30,6 +30,8 @@ function playTour(event) {
   let player = tourScreen.querySelector('video');
   if (!player || player.error) {
     player = createTourPlayer();
+    const cover = tourScreen.querySelector('.tour-poster img');
+    if (cover) player.poster = cover.currentSrc || cover.src;
     tourError.hidden = true;
     player.addEventListener('error', () => {
       tourError.hidden = false;
