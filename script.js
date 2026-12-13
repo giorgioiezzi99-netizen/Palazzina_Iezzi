@@ -17,14 +17,19 @@ navigation.addEventListener('click', (event) => {
 const tourScreen = document.querySelector('[data-tour-screen]');
 const tourTemplate = document.querySelector('#tour-player');
 const tourError = document.querySelector('.tour-error');
+function createTourPlayer(start = 0) {
+  const player = tourTemplate.content.querySelector('video').cloneNode();
+  const smallScreen = window.matchMedia('(max-width: 760px)').matches;
+  const src = smallScreen || navigator.connection?.saveData ? player.dataset.mobile : player.dataset.hd;
+  player.src = start ? src + '#t=' + start : src;
+  return player;
+}
 function playTour(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
   event.preventDefault();
   let player = tourScreen.querySelector('video');
   if (!player || player.error) {
-    player = tourTemplate.content.querySelector('video').cloneNode();
-    const smallScreen = window.matchMedia('(max-width: 760px)').matches;
-    player.src = smallScreen || navigator.connection?.saveData ? player.dataset.mobile : player.dataset.hd;
+    player = createTourPlayer();
     tourError.hidden = true;
     player.addEventListener('error', () => {
       tourError.hidden = false;
@@ -101,3 +106,112 @@ zoomButton.addEventListener('click', () => {
   zoomButton.textContent = zoomed ? 'Adatta alla finestra' : 'Ingrandisci';
   imageWrap.scrollTo(0, 0);
 });
+
+// The same eight links work as YouTube chapters if JavaScript is unavailable.
+function initRooms() {
+  const section = document.querySelector('#stanze');
+  const preview = section.querySelector('.room-open');
+  const photo = preview.querySelector('img');
+  const caption = preview.querySelector('.room-name');
+  const count = section.querySelector('.room-count');
+  const youtube = section.querySelector('.room-youtube');
+  const time = youtube.querySelector('time');
+  const drawing = section.querySelector('.room-drawing');
+  const plan = drawing.querySelector('img');
+  const viewer = document.querySelector('.room-viewer');
+  const screen = viewer.querySelector('.room-screen');
+  const failure = viewer.querySelector('.room-error');
+  const number = (value) => String(value).padStart(2, '0');
+  let selected;
+
+  const rooms = Array.from(section.querySelectorAll('.room-list a'), (link, index) => {
+    const { x, y, title, still } = link.dataset;
+    const label = link.textContent.trim();
+    const seconds = Number(new URL(link.href).searchParams.get('t'));
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.textContent = label;
+    option.dataset.number = number(index + 1);
+    link.replaceWith(option);
+
+    // Keep the points in the original plan's coordinate system at any scale.
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'room-pin';
+    pin.title = title || label;
+    pin.setAttribute('aria-label', label);
+    pin.style.left = (100 * x / plan.getAttribute('width')) + '%';
+    pin.style.top = (100 * y / plan.getAttribute('height')) + '%';
+    pin.dataset.number = index + 1;
+    drawing.append(pin);
+
+    for (const control of [option, pin]) {
+      control.addEventListener('click', (event) => {
+        selectRoom(index);
+        // Keyboard users can press Enter again to play the selected room.
+        if (event.detail === 0) preview.focus({ preventScroll: true });
+      });
+    }
+    return { option, pin, title: title || label, still, seconds, href: link.href };
+  });
+
+  function selectRoom(index, reveal = true) {
+    const room = rooms[index];
+    selected = room;
+    rooms.forEach(({ option, pin }, i) => {
+      option.setAttribute('aria-pressed', String(i === index));
+      pin.setAttribute('aria-pressed', String(i === index));
+    });
+    const src = 'assets/stanze/' + room.still + '.webp';
+    if (photo.getAttribute('src') !== src) photo.src = src;
+    caption.textContent = room.title;
+    count.textContent = number(index + 1) + ' / ' + number(rooms.length);
+    time.dateTime = 'PT' + room.seconds + 'S';
+    time.textContent = Math.floor(room.seconds / 60) + ':' + number(room.seconds % 60);
+    preview.href = youtube.href = room.href;
+    preview.setAttribute('aria-label', room.title + ' · Guarda il tour da ' + time.textContent);
+    if (!reveal) return;
+    const bounds = preview.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      preview.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  selectRoom(Math.max(0, rooms.findIndex(room => room.href === preview.href)), false);
+
+  if (typeof viewer.showModal !== 'function') return;
+  preview.setAttribute('aria-haspopup', 'dialog');
+  preview.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
+    event.preventDefault();
+    document.querySelectorAll('video').forEach(video => video.pause());
+    const room = selected;
+    viewer.querySelector('h2').textContent = room.title;
+    viewer.querySelector('a').href = room.href;
+    failure.hidden = true;
+    viewer.showModal();
+    document.body.classList.add('dialog-open');
+
+    // Seek within the same film on subsequent visits instead of downloading clips.
+    let player = screen.querySelector('video');
+    if (!player || player.error || !player.readyState) {
+      player = createTourPlayer(room.seconds);
+      player.addEventListener('error', () => { failure.hidden = false; });
+      screen.replaceChildren(player);
+    } else {
+      player.currentTime = room.seconds;
+    }
+    player.setAttribute('aria-label', 'Tour virtuale · ' + room.title);
+    player.play().catch(() => {
+      if (player.error) failure.hidden = false;
+    });
+  });
+  viewer.querySelector('button').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', (event) => { if (event.target === viewer) viewer.close(); });
+  viewer.addEventListener('close', () => {
+    screen.querySelector('video')?.pause();
+    document.body.classList.remove('dialog-open');
+    preview.focus({ preventScroll: true });
+  });
+}
+initRooms();

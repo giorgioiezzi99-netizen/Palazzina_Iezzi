@@ -2,6 +2,8 @@
 
 Sito della Palazzina Arabona, Via XX Settembre 52, Manoppello Scalo.
 
+Aggiornamento 13 dicembre 2026 — In `#stanze`, la pianta interattiva dell’alloggio a sinistra del vano scala permette di scegliere otto ambienti. La foto apre il filmato al punto selezionato. Il collegamento a YouTube usa lo stesso istante. Senza JavaScript le voci dell’elenco aprono direttamente i capitoli su YouTube. Per aggiornare un ambiente, modificare il relativo link in `.room-list` in `index.html`. Il parametro `t` indica i secondi, `data-x` e `data-y` sono coordinate in pixel sulla tavola intera da 1086 × 992 e `data-still` identifica il fotogramma WebP in `assets/stanze/`.
+
 Aggiornamento 13 dicembre 2026 — Tour virtuale «Dopo la pioggia», 1 min 20 s. Il collegamento #tour apre la sezione del nuovo video. Il filmato per il sito viene caricato solo al primo tocco. La riproduzione avviene nella pagina, con i controlli del dispositivo. Fino a 760 px di larghezza o con risparmio dati rilevato si usa il file a 720p. Altrimenti si usa il file a 1080p. Entrambi durano 80 secondi e includono l’audio stereo. Per la versione 4K il collegamento diretto https://youtu.be/X_QWYj_Litg è sempre disponibile, anche senza JavaScript. Le anteprime WebP sono in `assets/tour/`. Il film di concept originale rimane in #video, con riproduzione manuale.
 
 Aggiornamento 9 novembre 2026: sostituita la planimetria del piano terra nella scheda Piano terra e giardini e in tutti i collegamenti al visualizzatore con la nuova tavola originale, che distingue le corti degli appartamenti dalla corte del palazzo e indica i parcheggi di pertinenza esclusiva. File: `assets/progetto/pianta-piano-terra-20261109.jpg`.
